@@ -67,6 +67,40 @@ void ios_widen(Batch& b,int width,int height){
     const float target=mode==ios_scene::Mode::World?float(width)/height:16.f/9;
     note_fullscreen_copies(b);std::vector<uint8_t> skip;mark_offscreen_passes(b,skip);
     ios_canvas::native_passes(b,skip,g_ios_native_copies);
+#if defined(FZGX_IOS_RAW_2D)
+    // Comparison build: leave all orthographic UI and copied-frame placement
+    // exactly as submitted by the original game. Expand only world cameras.
+    if(mode==ios_scene::Mode::World){
+        auto split=ios_split::layout(b,skip);
+        const auto frame=ios_canvas::frame(b);
+        for(size_t i=0;i<b.cmds.size();++i){
+            auto& c=b.cmds[i];
+            if(c.type!=CmdType::Draw || !c.count || !c.vcount ||
+               c.state>=b.states.size() || skip[i])continue;
+            PixelState st=b.states[c.state];
+            if(st.proj[6] || st.view_space || ios_scene::movie_state(st) ||
+               ios_canvas::solid_cover(b,c,st) || ios_canvas::screen_effect(b,c,st))continue;
+            const int cell=split.active() && i<split.owner.size()?split.owner[i]:-1;
+            if(cell<0 && !ios_scene::full_view(st))continue;
+            if(st.proj[0]==0 || std::fabs(st.viewport[0])<1e-5f ||
+               std::fabs(st.viewport[1])<1e-5f)continue;
+            const float camera=std::fabs(st.proj[2]/st.proj[0]);
+            const float output=cell>=0?target*(std::fabs(st.viewport[0])*2/frame.width)/
+                                                    (std::fabs(st.viewport[1])*2/frame.height):target;
+            const float cameraRatio=camera/output;
+            if(!std::isfinite(cameraRatio) || cameraRatio<=0 ||
+               (cell<0 && (camera<1.1f || camera>2.5f)))continue;
+            st.proj[0]*=cameraRatio;
+            if(cell>=0){
+                const float center=st.viewport[3]-int(st.bp[0x59]&1023)*2;
+                st.proj[1]=st.proj[1]*cameraRatio+
+                    (1-cameraRatio)*(center-split.anchor(i,frame.width*.5f))/st.viewport[0];
+            }else st.proj[1]*=cameraRatio;
+            c.state=uint32_t(b.states.size());b.states.push_back(st);
+        }
+    }
+    return;
+#endif
     std::vector<uint8_t> modal(b.cmds.size());
     // Original shared modal draw functions own their complete UI, including
     // variable-width text, embedded buttons, progress bars and borders.

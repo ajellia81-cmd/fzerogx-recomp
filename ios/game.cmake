@@ -69,3 +69,9 @@ target_link_libraries(fzerogx_ios PRIVATE game_recomp
   "-framework UIKit" "-framework Foundation" "-framework QuartzCore" "-framework CoreGraphics" "-framework CoreHaptics"
   "-framework Metal" "-framework GameController" "-framework AudioToolbox"
   "-framework AVFAudio" "-framework UniformTypeIdentifiers")
+
+# Optional comparison build; normal builds keep all established UI corrections.
+option(FZGX_IOS_RAW_2D "Leave original 2D UI uncorrected while expanding world cameras" OFF)
+if(FZGX_IOS_RAW_2D)
+  target_compile_definitions(fzerogx_ios PRIVATE FZGX_IOS_RAW_2D)
+endif()

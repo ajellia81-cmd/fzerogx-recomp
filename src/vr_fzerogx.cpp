@@ -124,6 +124,10 @@ static thread_local unsigned ios_bitmap_group=0;
 extern "C" unsigned fzgx_bitmap_group_begin(){unsigned previous=ios_bitmap_group;ios_bitmap_group=1;return previous;}
 extern "C" void fzgx_bitmap_group_end(unsigned previous){ios_bitmap_group=previous;}
 extern "C" void fzgx_bitmap_record(unsigned address){
+#if defined(FZGX_IOS_RAW_2D)
+    (void)address;
+    return;
+#endif
     if(ios_bitmap_group && (ios_ordered_draw_tag&0xc0u)==0x80u)
         STF32(address+16,LDF32(address+16)*.75f);
 }

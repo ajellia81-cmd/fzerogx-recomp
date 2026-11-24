@@ -182,7 +182,10 @@ jobs:
       - name: Configure iOS ARM64 game
         if: ${{ !inputs.probe_only }}
         run: |
+          RAW_2D=OFF
+          if grep -qx 'raw-2d=1' ios/private-build-request.txt; then RAW_2D=ON; fi
           cmake -S . -B build-ios -G Xcode \
+            -DFZGX_IOS_RAW_2D="$RAW_2D" \
             -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
             -DGCN_HOST_BUILD_DIR="$PWD/build-host" -DGAME_ISO="$PWD/rom/game.iso" \
@@ -197,8 +200,8 @@ jobs:
         run: |
           APP=$(find build-ios -path '*/Release-iphoneos/FZeroGX.app' -type d -print -quit)
           test -n "$APP"
-          python3 ios/package_unsigned.py "$APP" FZeroGX-iOS-build39-fast-audio-resume-unsigned.ipa
-          openssl cms -encrypt -binary -aes256 -in FZeroGX-iOS-build39-fast-audio-resume-unsigned.ipa -out FZeroGX-private.ipa.enc -outform DER ios/delivery-public.pem
+          python3 ios/package_unsigned.py "$APP" FZeroGX-iOS-build40-raw-2d-unsigned.ipa
+          openssl cms -encrypt -binary -aes256 -in FZeroGX-iOS-build40-raw-2d-unsigned.ipa -out FZeroGX-private.ipa.enc -outform DER ios/delivery-public.pem
       - name: Encrypt diagnostics for private review
         if: always()
         shell: bash

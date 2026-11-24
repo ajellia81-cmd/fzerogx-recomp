@@ -27,6 +27,11 @@ with tempfile.TemporaryDirectory(prefix="fzgx-render-policy-") as tmp:
             "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections",
             "-pthread", "-o", str(tmp / "check")]
     subprocess.run(cmd, check=True)
+    raw_cmd=[arg.replace(str(root/"ios/tests/render_policy.cpp"),str(root/"ios/tests/raw_2d_policy.cpp")).replace(str(tmp/"check"),str(tmp/"raw-check")) for arg in cmd]
+    raw_cmd.insert(1,"-DFZGX_IOS_RAW_2D")
+    subprocess.run(raw_cmd,check=True)
+    subprocess.run([str(tmp/"raw-check")],check=True)
+
     capture_dirs=sorted(root.glob("build-probe*/")) if os.environ.get("FZGX_CAPTURE_AUDIT") else []
     subprocess.run([str(tmp / "check"), *map(str,capture_dirs)], check=True)
 
