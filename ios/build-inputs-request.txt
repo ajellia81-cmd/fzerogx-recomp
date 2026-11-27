@@ -1,0 +1,1 @@
+Create reusable minimum encrypted recompilation inputs for ISO-free builds. Do not receive a memory card. Verify regenerated game code is identical. 2026-11-27.

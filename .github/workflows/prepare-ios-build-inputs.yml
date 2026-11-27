@@ -1,0 +1,57 @@
+name: Prepare reusable encrypted iOS build inputs (one time)
+on:
+  push:
+    branches: [main]
+    paths: [ios/build-inputs-request.txt]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      ICLOUD_SOURCE_ID: ${{ secrets.ICLOUD_SOURCE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Receive original disc once, without a memory card
+        run: python3 ios/fetch_private_disc.py
+      - name: Prepare canonical executable and module metadata on macOS
+        run: |
+          mkdir -p build-private-logs
+          cmake -S . -B build-input-bootstrap -G Ninja -DGCN_BENCH_ONLY=ON -DFZGX_IOS_INPUT_PROBE=ON -DCMAKE_BUILD_TYPE=Release -DGAME_ISO="$PWD/rom/game.iso" > build-private-logs/input-bootstrap.txt 2>&1
+          test -s build-input-bootstrap/main_rels.dol
+      - name: Seal minimum inputs and verify original generated code is reproduced
+        env:
+          FZGX_BUILD_INPUT_KEY: ${{ secrets.ICLOUD_SOURCE_ID }}
+        run: |
+          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          CORE=$(git -C gcn-recomp rev-parse HEAD)
+          python3 ios/build_inputs.py pack build-input-bootstrap FZeroGX-build-inputs.enc --core-revision "$CORE" --original-dol build-input-bootstrap/main.dol
+          python3 ios/build_inputs.py restore FZeroGX-build-inputs.enc build-input-verified --core-revision "$CORE"
+          python3 gcn-recomp/recomp/recomp.py build-input-verified/main_rels.dol analysis/symbols.txt build-input-regenerated recomp > build-private-logs/input-regenerate.txt 2>&1
+          python3 ios/prepare_canvas_scopes.py build-input-regenerated
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          original=Path('build-input-bootstrap/gen')
+          restored=Path('build-input-regenerated')
+          def inventory(root):
+              return {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in root.iterdir() if p.suffix in ('.c','.h')}
+          a,b=inventory(original),inventory(restored)
+          assert a and a==b, 'Restored inputs changed generated game code'
+          print('Identical generated game code verified:',len(a),'C/header files')
+          PY
+      - name: Upload encrypted minimum inputs only
+        uses: actions/upload-artifact@v4
+        with:
+          name: FZeroGX-reusable-encrypted-build-inputs
+          path: FZeroGX-build-inputs.enc
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove transient original data
+        if: always()
+        run: rm -rf rom build-input-bootstrap build-input-verified build-input-regenerated
