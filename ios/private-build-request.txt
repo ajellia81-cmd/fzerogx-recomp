@@ -1,4 +1,3 @@
-Build40 comparison: original uncorrected 2D submissions including badges; keep expanded full-screen world cameras, original menu/movie output policy, Item performance and build39 audio/haptics.
+Build41: rebuild entirely from durable authenticated encrypted minimum code inputs. No ISO or memory-card downloads; preserve accepted Build40 presentation and all gameplay fixes.
 raw-2d=1
-performance-log-only=1
-frontend-only=1
+iso-free=1

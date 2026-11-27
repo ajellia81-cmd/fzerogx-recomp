@@ -17,6 +17,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR FZGX_IOS_INPUT_PROBE)
   execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/ios/prepare_draw_tags.py"
     "${CMAKE_SOURCE_DIR}/gcn-recomp" COMMAND_ERROR_IS_FATAL ANY)
 endif()
+# Rebuild from verified private code inputs when the original disc is absent.
+if(GCN_PRELINKED_DOL)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/ios/prepare_prelinked_build.py"
+    "${CMAKE_SOURCE_DIR}/gcn-recomp" COMMAND_ERROR_IS_FATAL ANY)
+endif()
 add_subdirectory(gcn-recomp)
 gcn_enable_languages()
 
